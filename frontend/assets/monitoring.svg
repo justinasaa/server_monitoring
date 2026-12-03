@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" fill="none">
+ <rect width="640" height="330" rx="18" fill="#14273d"/>
+ <path d="M0 65h640M0 130h640M0 195h640M0 260h640M80 0v330M160 0v330M240 0v330M320 0v330M400 0v330M480 0v330M560 0v330" stroke="#ffffff" stroke-opacity=".06"/>
+ <rect x="42" y="45" width="210" height="240" rx="14" fill="#213b51" stroke="#456174"/>
+ <g fill="#14273d" stroke="#7495a8"><rect x="62" y="68" width="170" height="50" rx="7"/><rect x="62" y="140" width="170" height="50" rx="7"/><rect x="62" y="212" width="170" height="50" rx="7"/></g>
+ <g fill="#80e0cd"><circle cx="80" cy="93" r="5"/><circle cx="80" cy="165" r="5"/><circle cx="80" cy="237" r="5"/></g>
+ <path d="M102 93h108M102 165h108M102 237h108" stroke="#58778b" stroke-width="5" stroke-linecap="round" stroke-dasharray="12 9"/>
+ <path d="M252 165h62" stroke="#7bdaca" stroke-width="2" stroke-dasharray="5 5"/>
+ <rect x="314" y="62" width="280" height="206" rx="14" fill="#213b51" stroke="#456174"/>
+ <text x="338" y="96" font-family="sans-serif" font-size="13" font-weight="bold" fill="#d5e4ed">RESURSŲ MATAVIMAI</text>
+ <path d="M339 121v117h230M339 150h230M339 180h230M339 210h230" stroke="#7996a8" stroke-opacity=".4"/>
+ <path d="m342 211 36-26 30 9 37-45 30 17 42-38 49 14" stroke="#80e0cd" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+ <path d="m342 225 40-12 30 7 33-15 33 4 36-21 52 6" stroke="#b3cde0" stroke-width="2" stroke-linejoin="round"/>
+ <circle cx="566" cy="142" r="5" fill="#80e0cd"/>
+</svg>

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="lt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Serverių, programų ir resursų valdymas">
+  <title>Server Monitoring</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/api.js" defer></script>
+  <script src="/router.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><svg aria-hidden="true"><use href="/assets/icons.svg#server"/></svg><span>Server<span class="brand-accent">Monitoring</span></span></a>
+    <button id="menu-toggle" class="icon-button hamburger" aria-label="Atverti meniu" aria-expanded="false" aria-controls="main-nav"><svg aria-hidden="true"><use href="/assets/icons.svg#menu"/></svg></button>
+    <nav id="main-nav" aria-label="Pagrindinis meniu">
+      <button data-nav="servers" class="nav-item" hidden><svg aria-hidden="true"><use href="/assets/icons.svg#server"/></svg>Serveriai</button>
+      <button data-nav="users" class="nav-item" hidden><svg aria-hidden="true"><use href="/assets/icons.svg#users"/></svg>Naudotojai</button>
+      <button data-nav="dashboard" class="nav-item" hidden><svg aria-hidden="true"><use href="/assets/icons.svg#grid"/></svg>Suvestinė</button>
+      <button data-nav="profile" class="nav-item" hidden><svg aria-hidden="true"><use href="/assets/icons.svg#user"/></svg>Paskyra</button>
+      <button id="logout" class="nav-item" hidden><svg aria-hidden="true"><use href="/assets/icons.svg#exit"/></svg>Atsijungti</button>
+    </nav>
+  </header>
+  <main class="container">
+    <section id="auth-view" class="auth-layout">
+      <div class="intro">
+        <p class="eyebrow">SERVERIŲ VALDYMO SISTEMA</p>
+        <h1>Visi tavo serveriai.<br>Vienoje vietoje.</h1>
+        <p>Tvarkyk serverius, jų programas ir resursų matavimus. Duomenys gaunami tiesiogiai iš REST API.</p>
+        <img src="/assets/monitoring.svg" alt="Serverių stovas, susietas su resursų matavimų grafiku" width="640" height="330">
+      </div>
+      <div class="panel auth-panel">
+        <div class="tabs" role="group" aria-label="Prisijungimo pasirinkimas">
+          <button id="login-tab" aria-pressed="true">Prisijungti</button>
+          <button id="register-tab" aria-pressed="false">Registruotis</button>
+        </div>
+        <form id="login-form">
+          <h2>Sveiki sugrįžę</h2>
+          <label>Naudotojo vardas<input name="username" autocomplete="username" required></label>
+          <label>Slaptažodis<input type="password" name="password" autocomplete="current-password" required></label>
+          <button class="primary" type="submit">Prisijungti</button>
+        </form>
+        <form id="register-form" hidden>
+          <h2>Nauja paskyra</h2>
+          <label>Naudotojo vardas<input name="username" pattern="[A-Za-z0-9_.\-]{1,64}" autocomplete="username" required></label>
+          <div class="form-grid"><label>Vardas<input name="name" autocomplete="given-name" required></label><label>Pavardė<input name="surname" autocomplete="family-name" required></label></div>
+          <label>El. paštas<input type="email" name="mail" autocomplete="email" required></label>
+          <label>Slaptažodis<input type="password" name="password" autocomplete="new-password" required></label>
+          <button class="primary" type="submit">Sukurti paskyrą</button>
+        </form>
+        <p class="muted small">Registruota paskyra gauna naudotojo rolę. Administratoriaus teises suteikia serverio valdytojas.</p>
+      </div>
+    </section>
+    <section id="workspace" hidden>
+      <div class="workspace-heading">
+        <div><p class="eyebrow" id="identity"></p><h1 id="page-title">Serveriai</h1><p id="page-description" class="muted"></p></div>
+        <div class="heading-actions"><button id="refresh-token" class="secondary">Atnaujinti žetoną</button><button id="add-item" class="primary">+ Pridėti</button></div>
+      </div>
+      <nav id="breadcrumbs" class="breadcrumbs" aria-label="Objektų hierarchija"></nav>
+      <div id="stats" class="stats-grid"></div>
+      <section id="data-panel" class="panel data-panel" aria-labelledby="table-title">
+        <div class="panel-heading"><h2 id="table-title">Objektų sąrašas</h2><button id="reload" class="secondary"><svg aria-hidden="true"><use href="/assets/icons.svg#refresh"/></svg> Atnaujinti</button></div>
+        <form id="filters" class="filters"></form>
+        <div id="loading" class="loading" role="status" hidden><span class="spinner"></span> Kraunami duomenys…</div>
+        <div class="table-scroll" tabindex="0" aria-label="Duomenų lentelė"><table><thead id="table-head"></thead><tbody id="table-body"></tbody></table></div>
+        <p id="empty" class="empty muted" hidden>Įrašų nerasta.</p>
+        <div class="pagination"><span id="page-info" class="muted" aria-live="polite"></span><div><button id="prev" class="secondary">← Ankstesnis</button><button id="next" class="secondary">Kitas →</button></div></div>
+      </section>
+      <section id="detail-panel" class="panel" hidden><h2>Objekto informacija</h2><dl id="detail-data"></dl><div id="detail-actions" class="heading-actions"></div></section>
+      <section id="profile-panel" class="panel" hidden><h2>Mano paskyra</h2><dl id="profile-data"></dl><div class="heading-actions"><button id="edit-profile" class="secondary">Redaguoti</button><button id="logout-all" class="secondary">Atšaukti visas sesijas</button><button id="delete-profile" class="danger">Ištrinti paskyrą</button></div></section>
+    </section>
+  </main>
+  <div id="notice" class="notice" role="status" aria-live="polite" hidden><span id="notice-text"></span><button id="notice-close" aria-label="Uždaryti pranešimą">×</button></div>
+  <dialog id="modal" aria-labelledby="modal-title"><div class="modal-head"><h2 id="modal-title"></h2><button id="modal-close" class="icon-button" aria-label="Uždaryti">×</button></div><div id="modal-body"></div></dialog>
+  <footer><span>Server Monitoring · L3</span><span>Flask REST API · SQLite · JWT</span></footer>
+</body>
+</html>

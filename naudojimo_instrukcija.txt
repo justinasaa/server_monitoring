@@ -1,0 +1,16 @@
+Išjungti
+	sudo tailscale funnel reset
+	tmux ls
+	tmux attach -t monitoring
+	ctrl+c
+	Ctrl+B -> D
+
+Paleisti 
+	cd L3
+	tmux new -s monitoring / tmux attach -t monitoring
+	./run.sh
+	Ctrl+B -> D
+
+	sudo tailscale funnel --bg 8080
+
+https://server.tail6b9834.ts.net/
