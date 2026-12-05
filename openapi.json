@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Server Monitoring REST API",
-    "version": "2.0.0",
-    "description": "Flask + SQLite, JSON-only: naudotojai → serveriai → programos → resursu matavimai"
+    "version": "2.1.0",
+    "description": "Flask + SQLite + JWT: naudotojai → serveriai → programos → resursų matavimai. Pavyzdžiai iliustraciniai, su fiktyviais duomenimis ir neveikiančiais žetonais. Prieigos žetonas galioja 15 min., atnaujinimo žetonas – 7 dienas."
   },
   "servers": [
     {
@@ -16,7 +16,7 @@
         "tags": [
           "Users"
         ],
-        "summary": "Gauti sarasa",
+        "summary": "Gauti sąrašą",
         "parameters": [
           {
             "name": "page",
@@ -25,7 +25,8 @@
               "type": "integer",
               "minimum": 1,
               "default": 1
-            }
+            },
+            "example": 1
           },
           {
             "name": "per_page",
@@ -35,7 +36,8 @@
               "minimum": 1,
               "maximum": 100,
               "default": 10
-            }
+            },
+            "example": 10
           },
           {
             "name": "username",
@@ -43,7 +45,8 @@
             "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           },
           {
             "name": "role",
@@ -55,7 +58,8 @@
                 "user",
                 "admin"
               ]
-            }
+            },
+            "example": "user"
           },
           {
             "name": "name",
@@ -63,7 +67,8 @@
             "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "Jonas"
           },
           {
             "name": "surname",
@@ -71,7 +76,8 @@
             "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "Jonaitis"
           },
           {
             "name": "mail",
@@ -79,7 +85,8 @@
             "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas@example.com"
           }
         ],
         "responses": {
@@ -89,17 +96,113 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UsersPage"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "username": "jonas",
+                      "role": "user",
+                      "name": "Jonas",
+                      "surname": "Jonaitis",
+                      "mail": "jonas@example.com",
+                      "_links": {
+                        "self": "/users/jonas",
+                        "collection": "/users",
+                        "servers": "/users/jonas/servers"
+                      }
+                    }
+                  ],
+                  "pagination": {
+                    "page": 1,
+                    "per_page": 10,
+                    "total_items": 1,
+                    "total_pages": 1
+                  },
+                  "_links": {
+                    "self": "/users?page=1&per_page=10&username=jonas&role=user&name=Jonas&surname=Jonaitis&mail=jonas%40example.com",
+                    "first": "/users?page=1&per_page=10&username=jonas&role=user&name=Jonas&surname=Jonaitis&mail=jonas%40example.com",
+                    "previous": null,
+                    "next": null,
+                    "last": "/users?page=1&per_page=10&username=jonas&role=user&name=Jonas&surname=Jonaitis&mail=jonas%40example.com"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "page turi buti sveikasis skaicius"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Si veiksma gali atlikti tik administratorius"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Duomenų validacijos klaida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 422,
+                  "error": "per_page turi buti nuo 1 iki 100"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "get_users",
+        "description": "Tik administratorius. Pavyzdys: `GET /users?page=1&per_page=10&username=jonas&role=user&name=Jonas&surname=Jonaitis&mail=jonas%40example.com`."
       },
       "post": {
         "tags": [
           "Users"
         ],
-        "summary": "Sukurti",
+        "summary": "Sukurti naudotoją",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -107,6 +210,14 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UsersCreate"
+              },
+              "example": {
+                "username": "jonas",
+                "role": "user",
+                "name": "Jonas",
+                "surname": "Jonaitis",
+                "mail": "jonas@example.com",
+                "password": "ExamplePassword123!"
               }
             }
           }
@@ -118,6 +229,18 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Users"
+                },
+                "example": {
+                  "username": "jonas",
+                  "role": "user",
+                  "name": "Jonas",
+                  "surname": "Jonaitis",
+                  "mail": "jonas@example.com",
+                  "_links": {
+                    "self": "/users/jonas",
+                    "collection": "/users",
+                    "servers": "/users/jonas/servers"
+                  }
                 }
               }
             },
@@ -126,11 +249,93 @@
                 "description": "Sukurto objekto kelias",
                 "schema": {
                   "type": "string"
+                },
+                "example": "/users/jonas"
+              }
+            }
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "Reikalingas taisyklingas JSON objektas"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Si veiksma gali atlikti tik administratorius"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duomenų konfliktas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 409,
+                  "error": "DB konfliktas: pasikartojantis raktas arba susieti duomenys"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Duomenų validacijos klaida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 422,
+                  "error": "Truksta privalomu lauku: username"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "post_users",
+        "description": "Tik administratorius. Pavyzdys: `POST /users`."
       }
     },
     "/users/{username}": {
@@ -138,7 +343,7 @@
         "tags": [
           "Users"
         ],
-        "summary": "Gauti viena",
+        "summary": "Gauti naudotoją",
         "parameters": [
           {
             "name": "username",
@@ -146,7 +351,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           }
         ],
         "responses": {
@@ -156,17 +362,82 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Users"
+                },
+                "example": {
+                  "username": "jonas",
+                  "role": "user",
+                  "name": "Jonas",
+                  "surname": "Jonaitis",
+                  "mail": "jonas@example.com",
+                  "_links": {
+                    "self": "/users/jonas",
+                    "collection": "/users",
+                    "servers": "/users/jonas/servers"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "get_users_username",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `GET /users/jonas`."
       },
       "put": {
         "tags": [
           "Users"
         ],
-        "summary": "Pakeisti",
+        "summary": "Pakeisti naudotoją",
         "parameters": [
           {
             "name": "username",
@@ -174,7 +445,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           }
         ],
         "requestBody": {
@@ -183,6 +455,11 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UsersUpdate"
+              },
+              "example": {
+                "name": "Jonas",
+                "surname": "Jonaitis",
+                "mail": "jonas@example.com"
               }
             }
           }
@@ -194,17 +471,124 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Users"
+                },
+                "example": {
+                  "username": "jonas",
+                  "role": "user",
+                  "name": "Jonas",
+                  "surname": "Jonaitis",
+                  "mail": "jonas@example.com",
+                  "_links": {
+                    "self": "/users/jonas",
+                    "collection": "/users",
+                    "servers": "/users/jonas/servers"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "Reikalingas taisyklingas JSON objektas"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duomenų konfliktas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 409,
+                  "error": "DB konfliktas: pasikartojantis raktas arba susieti duomenys"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Duomenų validacijos klaida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 422,
+                  "error": "Pateik bent viena keiciama lauka"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "put_users_username",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `PUT /users/jonas`. Rolę gali keisti tik administratorius."
       },
       "patch": {
         "tags": [
           "Users"
         ],
-        "summary": "Atnaujinti laukus",
+        "summary": "Atnaujinti naudotoją",
         "parameters": [
           {
             "name": "username",
@@ -212,7 +596,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           }
         ],
         "requestBody": {
@@ -221,6 +606,9 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UsersPatch"
+              },
+              "example": {
+                "name": "Jonukas"
               }
             }
           }
@@ -232,17 +620,124 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Users"
+                },
+                "example": {
+                  "username": "jonas",
+                  "role": "user",
+                  "name": "Jonukas",
+                  "surname": "Jonaitis",
+                  "mail": "jonas@example.com",
+                  "_links": {
+                    "self": "/users/jonas",
+                    "collection": "/users",
+                    "servers": "/users/jonas/servers"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "Reikalingas taisyklingas JSON objektas"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duomenų konfliktas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 409,
+                  "error": "DB konfliktas: pasikartojantis raktas arba susieti duomenys"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Duomenų validacijos klaida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 422,
+                  "error": "Pateik bent viena keiciama lauka"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "patch_users_username",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `PATCH /users/jonas`. Rolę gali keisti tik administratorius."
       },
       "delete": {
         "tags": [
           "Users"
         ],
-        "summary": "Istrinti",
+        "summary": "Ištrinti naudotoją",
         "parameters": [
           {
             "name": "username",
@@ -250,14 +745,82 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           }
         ],
         "responses": {
           "204": {
             "description": "Istrinta (be turinio)"
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duomenų konfliktas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 409,
+                  "error": "DB konfliktas: pasikartojantis raktas arba susieti duomenys"
+                }
+              }
+            }
           }
-        }
+        },
+        "operationId": "delete_users_username",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `DELETE /users/jonas`."
       }
     },
     "/users/{username}/servers": {
@@ -265,7 +828,7 @@
         "tags": [
           "Servers"
         ],
-        "summary": "Gauti sarasa",
+        "summary": "Gauti sąrašą",
         "parameters": [
           {
             "name": "username",
@@ -273,7 +836,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           },
           {
             "name": "page",
@@ -282,7 +846,8 @@
               "type": "integer",
               "minimum": 1,
               "default": 1
-            }
+            },
+            "example": 1
           },
           {
             "name": "per_page",
@@ -292,7 +857,8 @@
               "minimum": 1,
               "maximum": 100,
               "default": 10
-            }
+            },
+            "example": 10
           },
           {
             "name": "ip",
@@ -300,7 +866,8 @@
             "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "192.0.2.10"
           }
         ],
         "responses": {
@@ -310,17 +877,125 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ServersPage"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "ip": "192.0.2.10",
+                      "owner_username": "jonas",
+                      "_links": {
+                        "self": "/users/jonas/servers/192.0.2.10",
+                        "collection": "/users/jonas/servers",
+                        "owner": "/users/jonas",
+                        "apps": "/users/jonas/servers/192.0.2.10/apps"
+                      }
+                    }
+                  ],
+                  "pagination": {
+                    "page": 1,
+                    "per_page": 10,
+                    "total_items": 1,
+                    "total_pages": 1
+                  },
+                  "_links": {
+                    "self": "/users/jonas/servers?page=1&per_page=10&ip=192.0.2.10",
+                    "first": "/users/jonas/servers?page=1&per_page=10&ip=192.0.2.10",
+                    "previous": null,
+                    "next": null,
+                    "last": "/users/jonas/servers?page=1&per_page=10&ip=192.0.2.10"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "page turi buti sveikasis skaicius"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Duomenų validacijos klaida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 422,
+                  "error": "per_page turi buti nuo 1 iki 100"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "get_users_username_servers",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `GET /users/jonas/servers?page=1&per_page=10&ip=192.0.2.10`."
       },
       "post": {
         "tags": [
           "Servers"
         ],
-        "summary": "Sukurti",
+        "summary": "Sukurti serverį",
         "parameters": [
           {
             "name": "username",
@@ -328,7 +1003,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           }
         ],
         "requestBody": {
@@ -337,6 +1013,9 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ServersCreate"
+              },
+              "example": {
+                "ip": "192.0.2.10"
               }
             }
           }
@@ -348,6 +1027,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Servers"
+                },
+                "example": {
+                  "ip": "192.0.2.10",
+                  "owner_username": "jonas",
+                  "_links": {
+                    "self": "/users/jonas/servers/192.0.2.10",
+                    "collection": "/users/jonas/servers",
+                    "owner": "/users/jonas",
+                    "apps": "/users/jonas/servers/192.0.2.10/apps"
+                  }
                 }
               }
             },
@@ -356,11 +1045,107 @@
                 "description": "Sukurto objekto kelias",
                 "schema": {
                   "type": "string"
+                },
+                "example": "/users/jonas/servers/192.0.2.10"
+              }
+            }
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "Reikalingas taisyklingas JSON objektas"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duomenų konfliktas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 409,
+                  "error": "DB konfliktas: pasikartojantis raktas arba susieti duomenys"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Duomenų validacijos klaida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 422,
+                  "error": "Truksta privalomu lauku: ip"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "post_users_username_servers",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `POST /users/jonas/servers`."
       }
     },
     "/users/{username}/servers/{ip}": {
@@ -368,7 +1153,7 @@
         "tags": [
           "Servers"
         ],
-        "summary": "Gauti viena",
+        "summary": "Gauti serverį",
         "parameters": [
           {
             "name": "username",
@@ -376,7 +1161,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           },
           {
             "name": "ip",
@@ -384,7 +1170,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "192.0.2.10"
           }
         ],
         "responses": {
@@ -394,17 +1181,80 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Servers"
+                },
+                "example": {
+                  "ip": "192.0.2.10",
+                  "owner_username": "jonas",
+                  "_links": {
+                    "self": "/users/jonas/servers/192.0.2.10",
+                    "collection": "/users/jonas/servers",
+                    "owner": "/users/jonas",
+                    "apps": "/users/jonas/servers/192.0.2.10/apps"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "get_users_username_servers_ip",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `GET /users/jonas/servers/192.0.2.10`."
       },
       "put": {
         "tags": [
           "Servers"
         ],
-        "summary": "Pakeisti",
+        "summary": "Pakeisti serverį",
         "parameters": [
           {
             "name": "username",
@@ -412,7 +1262,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           },
           {
             "name": "ip",
@@ -420,7 +1271,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "192.0.2.10"
           }
         ],
         "requestBody": {
@@ -429,6 +1281,9 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ServersUpdate"
+              },
+              "example": {
+                "ip": "192.0.2.11"
               }
             }
           }
@@ -440,17 +1295,122 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Servers"
+                },
+                "example": {
+                  "ip": "192.0.2.11",
+                  "owner_username": "jonas",
+                  "_links": {
+                    "self": "/users/jonas/servers/192.0.2.11",
+                    "collection": "/users/jonas/servers",
+                    "owner": "/users/jonas",
+                    "apps": "/users/jonas/servers/192.0.2.11/apps"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "Reikalingas taisyklingas JSON objektas"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duomenų konfliktas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 409,
+                  "error": "DB konfliktas: pasikartojantis raktas arba susieti duomenys"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Duomenų validacijos klaida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 422,
+                  "error": "Pateik bent viena keiciama lauka"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "put_users_username_servers_ip",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `PUT /users/jonas/servers/192.0.2.10`."
       },
       "patch": {
         "tags": [
           "Servers"
         ],
-        "summary": "Atnaujinti laukus",
+        "summary": "Atnaujinti serverį",
         "parameters": [
           {
             "name": "username",
@@ -458,7 +1418,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           },
           {
             "name": "ip",
@@ -466,7 +1427,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "192.0.2.10"
           }
         ],
         "requestBody": {
@@ -475,6 +1437,9 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ServersPatch"
+              },
+              "example": {
+                "ip": "192.0.2.11"
               }
             }
           }
@@ -486,17 +1451,122 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Servers"
+                },
+                "example": {
+                  "ip": "192.0.2.11",
+                  "owner_username": "jonas",
+                  "_links": {
+                    "self": "/users/jonas/servers/192.0.2.11",
+                    "collection": "/users/jonas/servers",
+                    "owner": "/users/jonas",
+                    "apps": "/users/jonas/servers/192.0.2.11/apps"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "Reikalingas taisyklingas JSON objektas"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duomenų konfliktas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 409,
+                  "error": "DB konfliktas: pasikartojantis raktas arba susieti duomenys"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Duomenų validacijos klaida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 422,
+                  "error": "Pateik bent viena keiciama lauka"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "patch_users_username_servers_ip",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `PATCH /users/jonas/servers/192.0.2.10`."
       },
       "delete": {
         "tags": [
           "Servers"
         ],
-        "summary": "Istrinti",
+        "summary": "Ištrinti serverį",
         "parameters": [
           {
             "name": "username",
@@ -504,7 +1574,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           },
           {
             "name": "ip",
@@ -512,14 +1583,82 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "192.0.2.10"
           }
         ],
         "responses": {
           "204": {
             "description": "Istrinta (be turinio)"
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duomenų konfliktas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 409,
+                  "error": "DB konfliktas: pasikartojantis raktas arba susieti duomenys"
+                }
+              }
+            }
           }
-        }
+        },
+        "operationId": "delete_users_username_servers_ip",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `DELETE /users/jonas/servers/192.0.2.10`."
       }
     },
     "/users/{username}/servers/{ip}/apps": {
@@ -527,7 +1666,7 @@
         "tags": [
           "Apps"
         ],
-        "summary": "Gauti sarasa",
+        "summary": "Gauti sąrašą",
         "parameters": [
           {
             "name": "username",
@@ -535,7 +1674,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           },
           {
             "name": "ip",
@@ -543,7 +1683,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "192.0.2.10"
           },
           {
             "name": "page",
@@ -552,7 +1693,8 @@
               "type": "integer",
               "minimum": 1,
               "default": 1
-            }
+            },
+            "example": 1
           },
           {
             "name": "per_page",
@@ -562,7 +1704,8 @@
               "minimum": 1,
               "maximum": 100,
               "default": 10
-            }
+            },
+            "example": 10
           },
           {
             "name": "name",
@@ -570,7 +1713,8 @@
             "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "Minecraft"
           },
           {
             "name": "version",
@@ -578,7 +1722,8 @@
             "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "1.21.9"
           }
         ],
         "responses": {
@@ -588,17 +1733,127 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AppsPage"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": 1,
+                      "server_ip": "192.0.2.10",
+                      "name": "Minecraft",
+                      "version": "1.21.9",
+                      "_links": {
+                        "self": "/users/jonas/servers/192.0.2.10/apps/1",
+                        "collection": "/users/jonas/servers/192.0.2.10/apps",
+                        "server": "/users/jonas/servers/192.0.2.10",
+                        "resources": "/users/jonas/servers/192.0.2.10/apps/1/resources"
+                      }
+                    }
+                  ],
+                  "pagination": {
+                    "page": 1,
+                    "per_page": 10,
+                    "total_items": 1,
+                    "total_pages": 1
+                  },
+                  "_links": {
+                    "self": "/users/jonas/servers/192.0.2.10/apps?page=1&per_page=10&name=Minecraft&version=1.21.9",
+                    "first": "/users/jonas/servers/192.0.2.10/apps?page=1&per_page=10&name=Minecraft&version=1.21.9",
+                    "previous": null,
+                    "next": null,
+                    "last": "/users/jonas/servers/192.0.2.10/apps?page=1&per_page=10&name=Minecraft&version=1.21.9"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "page turi buti sveikasis skaicius"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Duomenų validacijos klaida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 422,
+                  "error": "per_page turi buti nuo 1 iki 100"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "get_users_username_servers_ip_apps",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `GET /users/jonas/servers/192.0.2.10/apps?page=1&per_page=10&name=Minecraft&version=1.21.9`."
       },
       "post": {
         "tags": [
           "Apps"
         ],
-        "summary": "Sukurti",
+        "summary": "Sukurti programą",
         "parameters": [
           {
             "name": "username",
@@ -606,7 +1861,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           },
           {
             "name": "ip",
@@ -614,7 +1870,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "192.0.2.10"
           }
         ],
         "requestBody": {
@@ -623,6 +1880,10 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AppsCreate"
+              },
+              "example": {
+                "name": "Minecraft",
+                "version": "1.21.9"
               }
             }
           }
@@ -634,6 +1895,18 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Apps"
+                },
+                "example": {
+                  "id": 1,
+                  "server_ip": "192.0.2.10",
+                  "name": "Minecraft",
+                  "version": "1.21.9",
+                  "_links": {
+                    "self": "/users/jonas/servers/192.0.2.10/apps/1",
+                    "collection": "/users/jonas/servers/192.0.2.10/apps",
+                    "server": "/users/jonas/servers/192.0.2.10",
+                    "resources": "/users/jonas/servers/192.0.2.10/apps/1/resources"
+                  }
                 }
               }
             },
@@ -642,11 +1915,107 @@
                 "description": "Sukurto objekto kelias",
                 "schema": {
                   "type": "string"
+                },
+                "example": "/users/jonas/servers/192.0.2.10/apps/1"
+              }
+            }
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "Reikalingas taisyklingas JSON objektas"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duomenų konfliktas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 409,
+                  "error": "DB konfliktas: pasikartojantis raktas arba susieti duomenys"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Duomenų validacijos klaida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 422,
+                  "error": "Truksta privalomu lauku: name"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "post_users_username_servers_ip_apps",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `POST /users/jonas/servers/192.0.2.10/apps`."
       }
     },
     "/users/{username}/servers/{ip}/apps/{app_id}": {
@@ -654,7 +2023,7 @@
         "tags": [
           "Apps"
         ],
-        "summary": "Gauti viena",
+        "summary": "Gauti programą",
         "parameters": [
           {
             "name": "username",
@@ -662,7 +2031,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           },
           {
             "name": "ip",
@@ -670,7 +2040,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "192.0.2.10"
           },
           {
             "name": "app_id",
@@ -678,7 +2049,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "example": 1
           }
         ],
         "responses": {
@@ -688,17 +2060,82 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Apps"
+                },
+                "example": {
+                  "id": 1,
+                  "server_ip": "192.0.2.10",
+                  "name": "Minecraft",
+                  "version": "1.21.9",
+                  "_links": {
+                    "self": "/users/jonas/servers/192.0.2.10/apps/1",
+                    "collection": "/users/jonas/servers/192.0.2.10/apps",
+                    "server": "/users/jonas/servers/192.0.2.10",
+                    "resources": "/users/jonas/servers/192.0.2.10/apps/1/resources"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "get_users_username_servers_ip_apps_app_id",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `GET /users/jonas/servers/192.0.2.10/apps/1`."
       },
       "put": {
         "tags": [
           "Apps"
         ],
-        "summary": "Pakeisti",
+        "summary": "Pakeisti programą",
         "parameters": [
           {
             "name": "username",
@@ -706,7 +2143,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           },
           {
             "name": "ip",
@@ -714,7 +2152,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "192.0.2.10"
           },
           {
             "name": "app_id",
@@ -722,7 +2161,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "example": 1
           }
         ],
         "requestBody": {
@@ -731,6 +2171,10 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AppsUpdate"
+              },
+              "example": {
+                "name": "Minecraft",
+                "version": "1.21.10"
               }
             }
           }
@@ -742,17 +2186,124 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Apps"
+                },
+                "example": {
+                  "id": 1,
+                  "server_ip": "192.0.2.10",
+                  "name": "Minecraft",
+                  "version": "1.21.10",
+                  "_links": {
+                    "self": "/users/jonas/servers/192.0.2.10/apps/1",
+                    "collection": "/users/jonas/servers/192.0.2.10/apps",
+                    "server": "/users/jonas/servers/192.0.2.10",
+                    "resources": "/users/jonas/servers/192.0.2.10/apps/1/resources"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "Reikalingas taisyklingas JSON objektas"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duomenų konfliktas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 409,
+                  "error": "DB konfliktas: pasikartojantis raktas arba susieti duomenys"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Duomenų validacijos klaida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 422,
+                  "error": "Pateik bent viena keiciama lauka"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "put_users_username_servers_ip_apps_app_id",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `PUT /users/jonas/servers/192.0.2.10/apps/1`."
       },
       "patch": {
         "tags": [
           "Apps"
         ],
-        "summary": "Atnaujinti laukus",
+        "summary": "Atnaujinti programą",
         "parameters": [
           {
             "name": "username",
@@ -760,7 +2311,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           },
           {
             "name": "ip",
@@ -768,7 +2320,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "192.0.2.10"
           },
           {
             "name": "app_id",
@@ -776,7 +2329,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "example": 1
           }
         ],
         "requestBody": {
@@ -785,6 +2339,9 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AppsPatch"
+              },
+              "example": {
+                "version": "1.21.10"
               }
             }
           }
@@ -796,17 +2353,124 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Apps"
+                },
+                "example": {
+                  "id": 1,
+                  "server_ip": "192.0.2.10",
+                  "name": "Minecraft",
+                  "version": "1.21.10",
+                  "_links": {
+                    "self": "/users/jonas/servers/192.0.2.10/apps/1",
+                    "collection": "/users/jonas/servers/192.0.2.10/apps",
+                    "server": "/users/jonas/servers/192.0.2.10",
+                    "resources": "/users/jonas/servers/192.0.2.10/apps/1/resources"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "Reikalingas taisyklingas JSON objektas"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duomenų konfliktas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 409,
+                  "error": "DB konfliktas: pasikartojantis raktas arba susieti duomenys"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Duomenų validacijos klaida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 422,
+                  "error": "Pateik bent viena keiciama lauka"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "patch_users_username_servers_ip_apps_app_id",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `PATCH /users/jonas/servers/192.0.2.10/apps/1`."
       },
       "delete": {
         "tags": [
           "Apps"
         ],
-        "summary": "Istrinti",
+        "summary": "Ištrinti programą",
         "parameters": [
           {
             "name": "username",
@@ -814,7 +2478,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           },
           {
             "name": "ip",
@@ -822,7 +2487,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "192.0.2.10"
           },
           {
             "name": "app_id",
@@ -830,14 +2496,82 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "example": 1
           }
         ],
         "responses": {
           "204": {
             "description": "Istrinta (be turinio)"
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duomenų konfliktas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 409,
+                  "error": "DB konfliktas: pasikartojantis raktas arba susieti duomenys"
+                }
+              }
+            }
           }
-        }
+        },
+        "operationId": "delete_users_username_servers_ip_apps_app_id",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `DELETE /users/jonas/servers/192.0.2.10/apps/1`."
       }
     },
     "/users/{username}/servers/{ip}/apps/{app_id}/resources": {
@@ -845,7 +2579,7 @@
         "tags": [
           "Resources"
         ],
-        "summary": "Gauti sarasa",
+        "summary": "Gauti sąrašą",
         "parameters": [
           {
             "name": "username",
@@ -853,7 +2587,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           },
           {
             "name": "ip",
@@ -861,7 +2596,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "192.0.2.10"
           },
           {
             "name": "app_id",
@@ -869,7 +2605,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "example": 1
           },
           {
             "name": "page",
@@ -878,7 +2615,8 @@
               "type": "integer",
               "minimum": 1,
               "default": 1
-            }
+            },
+            "example": 1
           },
           {
             "name": "per_page",
@@ -888,15 +2626,22 @@
               "minimum": 1,
               "maximum": 100,
               "default": 10
-            }
+            },
+            "example": 10
           },
           {
             "name": "name",
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
-            }
+              "type": "string",
+              "enum": [
+                "cpu_usage",
+                "gpu_usage",
+                "ram_usage"
+              ]
+            },
+            "example": "cpu_usage"
           },
           {
             "name": "min_value",
@@ -904,7 +2649,8 @@
             "required": false,
             "schema": {
               "type": "number"
-            }
+            },
+            "example": 0
           },
           {
             "name": "max_value",
@@ -912,7 +2658,8 @@
             "required": false,
             "schema": {
               "type": "number"
-            }
+            },
+            "example": 100
           },
           {
             "name": "from",
@@ -920,7 +2667,8 @@
             "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "2026-12-05 00:00:00"
           },
           {
             "name": "to",
@@ -928,7 +2676,8 @@
             "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "2026-12-05 23:59:59"
           }
         ],
         "responses": {
@@ -938,17 +2687,127 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ResourcesPage"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": 1,
+                      "app_id": 1,
+                      "datetime": "2026-12-05 10:00:00",
+                      "value": 45.5,
+                      "name": "cpu_usage",
+                      "_links": {
+                        "self": "/users/jonas/servers/192.0.2.10/apps/1/resources/1",
+                        "collection": "/users/jonas/servers/192.0.2.10/apps/1/resources",
+                        "app": "/users/jonas/servers/192.0.2.10/apps/1"
+                      }
+                    }
+                  ],
+                  "pagination": {
+                    "page": 1,
+                    "per_page": 10,
+                    "total_items": 1,
+                    "total_pages": 1
+                  },
+                  "_links": {
+                    "self": "/users/jonas/servers/192.0.2.10/apps/1/resources?page=1&per_page=10&name=cpu_usage&min_value=0&max_value=100&from=2026-12-05+00%3A00%3A00&to=2026-12-05+23%3A59%3A59",
+                    "first": "/users/jonas/servers/192.0.2.10/apps/1/resources?page=1&per_page=10&name=cpu_usage&min_value=0&max_value=100&from=2026-12-05+00%3A00%3A00&to=2026-12-05+23%3A59%3A59",
+                    "previous": null,
+                    "next": null,
+                    "last": "/users/jonas/servers/192.0.2.10/apps/1/resources?page=1&per_page=10&name=cpu_usage&min_value=0&max_value=100&from=2026-12-05+00%3A00%3A00&to=2026-12-05+23%3A59%3A59"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "page turi buti sveikasis skaicius"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Duomenų validacijos klaida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 422,
+                  "error": "per_page turi buti nuo 1 iki 100"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "get_users_username_servers_ip_apps_app_id_resources",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `GET /users/jonas/servers/192.0.2.10/apps/1/resources?page=1&per_page=10&name=cpu_usage&min_value=0&max_value=100&from=2026-12-05+00%3A00%3A00&to=2026-12-05+23%3A59%3A59`."
       },
       "post": {
         "tags": [
           "Resources"
         ],
-        "summary": "Sukurti",
+        "summary": "Sukurti resurso matavimą",
         "parameters": [
           {
             "name": "username",
@@ -956,7 +2815,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           },
           {
             "name": "ip",
@@ -964,7 +2824,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "192.0.2.10"
           },
           {
             "name": "app_id",
@@ -972,7 +2833,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "example": 1
           }
         ],
         "requestBody": {
@@ -981,6 +2843,11 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ResourcesCreate"
+              },
+              "example": {
+                "name": "cpu_usage",
+                "value": 45.5,
+                "datetime": "2026-12-05 10:00:00"
               }
             }
           }
@@ -992,6 +2859,18 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Resources"
+                },
+                "example": {
+                  "id": 1,
+                  "app_id": 1,
+                  "datetime": "2026-12-05 10:00:00",
+                  "value": 45.5,
+                  "name": "cpu_usage",
+                  "_links": {
+                    "self": "/users/jonas/servers/192.0.2.10/apps/1/resources/1",
+                    "collection": "/users/jonas/servers/192.0.2.10/apps/1/resources",
+                    "app": "/users/jonas/servers/192.0.2.10/apps/1"
+                  }
                 }
               }
             },
@@ -1000,11 +2879,107 @@
                 "description": "Sukurto objekto kelias",
                 "schema": {
                   "type": "string"
+                },
+                "example": "/users/jonas/servers/192.0.2.10/apps/1/resources/1"
+              }
+            }
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "Reikalingas taisyklingas JSON objektas"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duomenų konfliktas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 409,
+                  "error": "DB konfliktas: pasikartojantis raktas arba susieti duomenys"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Duomenų validacijos klaida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 422,
+                  "error": "Truksta privalomu lauku: value"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "post_users_username_servers_ip_apps_app_id_resources",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `POST /users/jonas/servers/192.0.2.10/apps/1/resources`."
       }
     },
     "/users/{username}/servers/{ip}/apps/{app_id}/resources/{resource_id}": {
@@ -1012,7 +2987,7 @@
         "tags": [
           "Resources"
         ],
-        "summary": "Gauti viena",
+        "summary": "Gauti resurso matavimą",
         "parameters": [
           {
             "name": "username",
@@ -1020,7 +2995,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           },
           {
             "name": "ip",
@@ -1028,7 +3004,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "192.0.2.10"
           },
           {
             "name": "app_id",
@@ -1036,7 +3013,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "example": 1
           },
           {
             "name": "resource_id",
@@ -1044,7 +3022,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "example": 1
           }
         ],
         "responses": {
@@ -1054,17 +3033,82 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Resources"
+                },
+                "example": {
+                  "id": 1,
+                  "app_id": 1,
+                  "datetime": "2026-12-05 10:00:00",
+                  "value": 45.5,
+                  "name": "cpu_usage",
+                  "_links": {
+                    "self": "/users/jonas/servers/192.0.2.10/apps/1/resources/1",
+                    "collection": "/users/jonas/servers/192.0.2.10/apps/1/resources",
+                    "app": "/users/jonas/servers/192.0.2.10/apps/1"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "get_users_username_servers_ip_apps_app_id_resources_resource_id",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `GET /users/jonas/servers/192.0.2.10/apps/1/resources/1`."
       },
       "put": {
         "tags": [
           "Resources"
         ],
-        "summary": "Pakeisti",
+        "summary": "Pakeisti resurso matavimą",
         "parameters": [
           {
             "name": "username",
@@ -1072,7 +3116,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           },
           {
             "name": "ip",
@@ -1080,7 +3125,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "192.0.2.10"
           },
           {
             "name": "app_id",
@@ -1088,7 +3134,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "example": 1
           },
           {
             "name": "resource_id",
@@ -1096,7 +3143,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "example": 1
           }
         ],
         "requestBody": {
@@ -1105,6 +3153,11 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ResourcesUpdate"
+              },
+              "example": {
+                "name": "cpu_usage",
+                "value": 50,
+                "datetime": "2026-12-05 10:00:00"
               }
             }
           }
@@ -1116,17 +3169,124 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Resources"
+                },
+                "example": {
+                  "id": 1,
+                  "app_id": 1,
+                  "datetime": "2026-12-05 10:00:00",
+                  "value": 50,
+                  "name": "cpu_usage",
+                  "_links": {
+                    "self": "/users/jonas/servers/192.0.2.10/apps/1/resources/1",
+                    "collection": "/users/jonas/servers/192.0.2.10/apps/1/resources",
+                    "app": "/users/jonas/servers/192.0.2.10/apps/1"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "Reikalingas taisyklingas JSON objektas"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duomenų konfliktas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 409,
+                  "error": "DB konfliktas: pasikartojantis raktas arba susieti duomenys"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Duomenų validacijos klaida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 422,
+                  "error": "Pateik bent viena keiciama lauka"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "put_users_username_servers_ip_apps_app_id_resources_resource_id",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `PUT /users/jonas/servers/192.0.2.10/apps/1/resources/1`."
       },
       "patch": {
         "tags": [
           "Resources"
         ],
-        "summary": "Atnaujinti laukus",
+        "summary": "Atnaujinti resurso matavimą",
         "parameters": [
           {
             "name": "username",
@@ -1134,7 +3294,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           },
           {
             "name": "ip",
@@ -1142,7 +3303,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "192.0.2.10"
           },
           {
             "name": "app_id",
@@ -1150,7 +3312,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "example": 1
           },
           {
             "name": "resource_id",
@@ -1158,7 +3321,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "example": 1
           }
         ],
         "requestBody": {
@@ -1167,6 +3331,9 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ResourcesPatch"
+              },
+              "example": {
+                "value": 50
               }
             }
           }
@@ -1178,17 +3345,124 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Resources"
+                },
+                "example": {
+                  "id": 1,
+                  "app_id": 1,
+                  "datetime": "2026-12-05 10:00:00",
+                  "value": 50,
+                  "name": "cpu_usage",
+                  "_links": {
+                    "self": "/users/jonas/servers/192.0.2.10/apps/1/resources/1",
+                    "collection": "/users/jonas/servers/192.0.2.10/apps/1/resources",
+                    "app": "/users/jonas/servers/192.0.2.10/apps/1"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "Reikalingas taisyklingas JSON objektas"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duomenų konfliktas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 409,
+                  "error": "DB konfliktas: pasikartojantis raktas arba susieti duomenys"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Duomenų validacijos klaida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 422,
+                  "error": "Pateik bent viena keiciama lauka"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "patch_users_username_servers_ip_apps_app_id_resources_resource_id",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `PATCH /users/jonas/servers/192.0.2.10/apps/1/resources/1`."
       },
       "delete": {
         "tags": [
           "Resources"
         ],
-        "summary": "Istrinti",
+        "summary": "Ištrinti resurso matavimą",
         "parameters": [
           {
             "name": "username",
@@ -1196,7 +3470,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           },
           {
             "name": "ip",
@@ -1204,7 +3479,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "192.0.2.10"
           },
           {
             "name": "app_id",
@@ -1212,7 +3488,8 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "example": 1
           },
           {
             "name": "resource_id",
@@ -1220,14 +3497,82 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
+            },
+            "example": 1
           }
         ],
         "responses": {
           "204": {
             "description": "Istrinta (be turinio)"
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Negalima pasiekti kito naudotojo duomenu"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Objektas nerastas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 404,
+                  "error": "Objektas nerastas arba nepriklauso nurodytam teviniam objektui"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duomenų konfliktas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 409,
+                  "error": "DB konfliktas: pasikartojantis raktas arba susieti duomenys"
+                }
+              }
+            }
           }
-        }
+        },
+        "operationId": "delete_users_username_servers_ip_apps_app_id_resources_resource_id",
+        "description": "Administratorius arba atitinkamo naudotojo paskyra. Pavyzdys: `DELETE /users/jonas/servers/192.0.2.10/apps/1/resources/1`."
       }
     },
     "/dashboard": {
@@ -1235,7 +3580,7 @@
         "tags": [
           "Dashboard"
         ],
-        "summary": "Vartotojai ir ju serveriai",
+        "summary": "Gauti sąrašą",
         "parameters": [
           {
             "name": "page",
@@ -1244,7 +3589,8 @@
               "type": "integer",
               "minimum": 1,
               "default": 1
-            }
+            },
+            "example": 1
           },
           {
             "name": "per_page",
@@ -1254,28 +3600,36 @@
               "minimum": 1,
               "maximum": 100,
               "default": 10
-            }
+            },
+            "example": 10
           },
           {
             "name": "username",
             "in": "query",
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "jonas"
           },
           {
             "name": "role",
             "in": "query",
             "schema": {
-              "type": "string"
-            }
+              "type": "string",
+              "enum": [
+                "user",
+                "admin"
+              ]
+            },
+            "example": "user"
           },
           {
             "name": "server_ip",
             "in": "query",
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "192.0.2.10"
           }
         ],
         "responses": {
@@ -1285,11 +3639,494 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DashboardPage"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "username": "jonas",
+                      "role": "user",
+                      "name": "Jonas",
+                      "surname": "Jonaitis",
+                      "mail": "jonas@example.com",
+                      "_links": {
+                        "self": "/users/jonas",
+                        "collection": "/users",
+                        "servers": "/users/jonas/servers"
+                      },
+                      "servers": [
+                        {
+                          "ip": "192.0.2.10",
+                          "owner_username": "jonas",
+                          "_links": {
+                            "self": "/users/jonas/servers/192.0.2.10",
+                            "collection": "/users/jonas/servers",
+                            "owner": "/users/jonas",
+                            "apps": "/users/jonas/servers/192.0.2.10/apps"
+                          }
+                        }
+                      ],
+                      "server_count": 1
+                    }
+                  ],
+                  "pagination": {
+                    "page": 1,
+                    "per_page": 10,
+                    "total_items": 1,
+                    "total_pages": 1
+                  },
+                  "_links": {
+                    "self": "/dashboard?page=1&per_page=10&username=jonas&role=user&server_ip=192.0.2.10",
+                    "first": "/dashboard?page=1&per_page=10&username=jonas&role=user&server_ip=192.0.2.10",
+                    "previous": null,
+                    "next": null,
+                    "last": "/dashboard?page=1&per_page=10&username=jonas&role=user&server_ip=192.0.2.10"
+                  },
+                  "description": "Visi vartotojai ir kiekvieno vartotojo serveriai"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "page turi buti sveikasis skaicius"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          },
+          "403": {
+            "description": "Nepakanka teisių",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 403,
+                  "error": "Si veiksma gali atlikti tik administratorius"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Duomenų validacijos klaida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 422,
+                  "error": "per_page turi buti nuo 1 iki 100"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "get_dashboard",
+        "description": "Tik administratorius. Pavyzdys: `GET /dashboard?page=1&per_page=10&username=jonas&role=user&server_ip=192.0.2.10`."
+      }
+    },
+    "/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Registracija (role=user)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              },
+              "example": {
+                "username": "jonas",
+                "name": "Jonas",
+                "surname": "Jonaitis",
+                "mail": "jonas@example.com",
+                "password": "ExamplePassword123!"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Sukurta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Users"
+                },
+                "example": {
+                  "username": "jonas",
+                  "role": "user",
+                  "name": "Jonas",
+                  "surname": "Jonaitis",
+                  "mail": "jonas@example.com",
+                  "_links": {
+                    "self": "/users/jonas",
+                    "collection": "/users",
+                    "servers": "/users/jonas/servers"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "Sukurto objekto kelias",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "/users/jonas"
+              }
+            }
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "Registruojantis negalima nurodyti roles arba kitu lauku"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duomenų konfliktas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 409,
+                  "error": "DB konfliktas: pasikartojantis raktas arba susieti duomenys"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Duomenų validacijos klaida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 422,
+                  "error": "Truksta privalomu lauku: username"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "operationId": "post_register",
+        "description": "Pavyzdys: `POST /register`."
+      }
+    },
+    "/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Prisijungti ir gauti tokenus",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              },
+              "example": {
+                "username": "jonas",
+                "password": "ExamplePassword123!"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sekminga",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                },
+                "example": {
+                  "token_type": "Bearer",
+                  "access_token": "<access_token>",
+                  "refresh_token": "<refresh_token>",
+                  "access_expires_in": 900,
+                  "refresh_expires_in": 604800
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "Reikia username ir password"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Neteisingas prisijungimo vardas arba slaptazodis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          }
+        },
+        "security": [],
+        "operationId": "post_login",
+        "description": "Pavyzdys: `POST /login`."
+      }
+    },
+    "/refresh": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Rotuoti Refresh token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              },
+              "example": {
+                "refresh_token": "<refresh_token>"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sekminga",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                },
+                "example": {
+                  "token_type": "Bearer",
+                  "access_token": "<access_token>",
+                  "refresh_token": "<refresh_token>",
+                  "access_expires_in": 900,
+                  "refresh_expires_in": 604800
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "Reikia tik refresh_token lauko"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          }
+        },
+        "security": [],
+        "operationId": "post_refresh",
+        "description": "Pavyzdys: `POST /refresh`. Atnaujinimo žetonas perduodamas JSON; išduodama nauja žetonų pora, senasis refresh nebegalioja."
+      }
+    },
+    "/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Atsijungti (Bearer arba refresh_token JSON)",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              },
+              "example": {
+                "refresh_token": "<refresh_token>"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Istrinta (be turinio)"
+          },
+          "400": {
+            "description": "Netaisyklinga užklausa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 400,
+                  "error": "Reikalingas taisyklingas JSON objektas"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "operationId": "post_logout",
+        "description": "Pavyzdys: `POST /logout`. Pateikiamas prieigos JWT Bearer antraštėje arba atnaujinimo JWT JSON kūne."
+      }
+    },
+    "/logout-all": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Atsaukti visas prisijungusio naudotojo sesijas",
+        "responses": {
+          "204": {
+            "description": "Istrinta (be turinio)"
+          },
+          "401": {
+            "description": "Neautentifikuotas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "status": 401,
+                  "error": "Token neteisingas arba nebegaliojantis"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer autentifikavimo reikalavimas",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Bearer realm=\"server-monitoring\""
+              }
+            }
+          }
+        },
+        "operationId": "post_logout_all",
+        "description": "Pavyzdys: `POST /logout-all`."
       }
     }
   },
@@ -1433,13 +4270,15 @@
             "format": "email"
           },
           "password": {
-            "type": "string",
-            "minLength": 1,
-            "writeOnly": true
+            "type": [
+              "string",
+              "null"
+            ],
+            "writeOnly": true,
+            "description": "Tuščia reikšmė arba null slaptažodžio nekeičia; netuščias tekstas pakeičia slaptažodį."
           }
         },
         "required": [
-          "role",
           "name",
           "surname",
           "mail"
@@ -1645,7 +4484,12 @@
           },
           "name": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "enum": [
+              "cpu_usage",
+              "gpu_usage",
+              "ram_usage"
+            ]
           },
           "_links": {
             "$ref": "#/components/schemas/Links"
@@ -1665,15 +4509,23 @@
         "additionalProperties": false,
         "properties": {
           "datetime": {
-            "type": "string",
-            "description": "YYYY-MM-DD HH:MM:SS (UTC)"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "YYYY-MM-DD HH:MM:SS (UTC); nepateikus, pateikus null arba tuščią tekstą naudojamas dabartinis UTC laikas."
           },
           "value": {
             "type": "number"
           },
           "name": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "enum": [
+              "cpu_usage",
+              "gpu_usage",
+              "ram_usage"
+            ]
           }
         },
         "required": [
@@ -1695,7 +4547,12 @@
           },
           "name": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "enum": [
+              "cpu_usage",
+              "gpu_usage",
+              "ram_usage"
+            ]
           }
         },
         "required": [
@@ -1802,9 +4659,12 @@
             "format": "email"
           },
           "password": {
-            "type": "string",
-            "minLength": 1,
-            "writeOnly": true
+            "type": [
+              "string",
+              "null"
+            ],
+            "writeOnly": true,
+            "description": "Tuščia reikšmė arba null slaptažodžio nekeičia; netuščias tekstas pakeičia slaptažodį."
           }
         },
         "required": [],
@@ -1851,12 +4711,137 @@
           },
           "name": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "enum": [
+              "cpu_usage",
+              "gpu_usage",
+              "ram_usage"
+            ]
           }
         },
         "required": [],
         "minProperties": 1
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "error",
+          "status"
+        ]
+      },
+      "AuthTokens": {
+        "type": "object",
+        "properties": {
+          "token_type": {
+            "type": "string"
+          },
+          "access_token": {
+            "type": "string"
+          },
+          "refresh_token": {
+            "type": "string"
+          },
+          "access_expires_in": {
+            "type": "integer"
+          },
+          "refresh_expires_in": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "token_type",
+          "access_token",
+          "refresh_token",
+          "access_expires_in",
+          "refresh_expires_in"
+        ]
+      },
+      "LoginRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "username",
+          "password"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 1
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "writeOnly": true
+          }
+        }
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "refresh_token"
+        ],
+        "properties": {
+          "refresh_token": {
+            "type": "string"
+          }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "username",
+          "name",
+          "surname",
+          "mail",
+          "password"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "surname": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mail": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "writeOnly": true
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Prieigos JWT: Authorization: Bearer <access_token>. Prieigos žetonas galioja 900 s."
       }
     }
-  }
+  },
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ]
 }
